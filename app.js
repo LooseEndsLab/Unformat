@@ -1,4 +1,4 @@
-import { cleanText, PRESETS } from './cleaner.js';
+import { cleanText, PRESETS } from './cleaner.js?v=3eba3f57';
 
 const $ = selector => document.querySelector(selector);
 const input = $('#inputText'), output = $('#outputText'), summary = $('#summary'), live = $('#liveStatus');
