@@ -1,4 +1,4 @@
-import { cleanText, PRESETS } from './cleaner.js?v=3eba3f57';
+import { cleanText, PRESETS } from './cleaner.js?v=06508cfb';
 
 const $ = selector => document.querySelector(selector);
 const input = $('#inputText'), output = $('#outputText'), summary = $('#summary'), live = $('#liveStatus');
@@ -24,7 +24,7 @@ function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey));
     if (saved && ['safe', 'plain', 'custom'].includes(saved.preset)) {
-      selectedPreset = saved.preset; options = { ...PRESETS.safe, ...saved.options };
+      selectedPreset = saved.preset; options = saved.preset === 'custom' ? { ...PRESETS.safe, ...saved.options } : { ...PRESETS[saved.preset] };
     }
   } catch { /* Settings are optional. */ }
 }

@@ -5,7 +5,7 @@ export const PRESETS = {
     normalizeNfc: true, normalizeNfkc: false, repairMojibake: true,
     normalizeLines: true, normalizeSpaces: true, removeInvisibles: true,
     trimLines: true, collapseBlankLines: true, markdown: false, emphasis: true,
-    keepUrls: true, decodeEntities: true, quotes: false, dashes: false,
+    keepUrls: true, decodeEntities: true, quotes: false, dashes: true,
     ellipsis: false, englishSpacing: false
   },
   plain: {
@@ -144,7 +144,12 @@ export function cleanText(input, suppliedOptions = PRESETS.safe) {
   if (options.quotes) text = t.replace(text, /[\u201C\u201D\u201E\u201F]/g, '"', 'quotes');
   if (options.dashes) {
     text = t.replace(text, /\u2013/g, '-', 'dashes');
-    text = t.replace(text, /\s*\u2014\s*/g, ' - ', 'dashes');
+    // Em dashes become a spaced hyphen without joining lines.
+    text = t.replace(text, /[^\S\r\n]*\u2014+[^\S\r\n]*/g, (dash, offset, all) => {
+      const atStart = offset === 0 || all[offset - 1] === '\n';
+      const atEnd = offset + dash.length === all.length || all[offset + dash.length] === '\n';
+      return `${atStart ? '' : ' '}-${atEnd ? '' : ' '}`;
+    }, 'dashes');
   }
   if (options.ellipsis) text = t.replace(text, /\u2026/g, '...', 'typography');
   if (options.englishSpacing) {

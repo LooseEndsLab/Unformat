@@ -27,6 +27,13 @@ test('asterisks that are not emphasis survive', () => {
   assert.equal(safe(input), input);
   assert.equal(safe('```\n**x**\n```'), '```\n**x**\n```');
 });
+test('Safe Clean turns dashes into hyphens', () => {
+  assert.equal(safe('It works—mostly — today.'), 'It works - mostly - today.');
+  assert.equal(safe('2024–2026, pages 3–7, Mon – Fri'), '2024-2026, pages 3-7, Mon - Fri');
+  assert.equal(safe('a well-known fix, -5 and 10 - 3, 5 − 2'), 'a well-known fix, -5 and 10 - 3, 5 − 2');
+  assert.equal(safe('First line —\n— Sam\n\nNext'), 'First line -\n- Sam\n\nNext');
+  assert.equal(safe('Run `a—b` and\n```\nx — y\n```'), 'Run `a—b` and\n```\nx — y\n```');
+});
 test('links, images, autolinks, and URLs', () => {
   assert.equal(plain('[OpenAI](https://example.com/a_b?q=x) ![cat](img.png) <https://x.test/a_b>'), 'OpenAI (https://example.com/a_b?q=x) cat https://x.test/a_b');
   assert.equal(cleanText('[OpenAI](https://example.com)', { ...PRESETS.plain, keepUrls: false }).text, 'OpenAI');
@@ -37,7 +44,7 @@ test('inline and fenced code contents are protected', () => {
   assert.equal(safe('```js\nconst s = "**hello** — world";\n```'), '```js\nconst s = "**hello** — world";\n```');
 });
 test('mojibake repairs before typography conversion', () => {
-  assert.equal(safe('â€œHiâ€\x9d â€” x'), '“Hi” — x');
+  assert.equal(safe('â€œHiâ€\x9d â€” x'), '“Hi” - x');
   assert.equal(plain('â€œHiâ€\x9d â€” x'), '"Hi" - x');
 });
 test('entities, headings, blockquotes, lists, and tables', () => {

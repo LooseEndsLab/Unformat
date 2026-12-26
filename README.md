@@ -19,6 +19,7 @@ Important - "Don't forget..."
 ## Handles
 
 - `**bold**` and `*italic*` asterisks, in both Safe Clean and Plain Text
+- Em and en dashes to plain hyphens, in both Safe Clean and Plain Text
 - Copy/paste whitespace and hidden-character artifacts
 - Smart typography, mojibake, HTML entities, and line-ending cleanup
 - Markdown headings, links, lists, tables, inline code, and fenced code blocks
