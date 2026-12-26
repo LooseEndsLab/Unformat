@@ -4,14 +4,14 @@ export const PRESETS = {
   safe: {
     normalizeNfc: true, normalizeNfkc: false, repairMojibake: true,
     normalizeLines: true, normalizeSpaces: true, removeInvisibles: true,
-    trimLines: true, collapseBlankLines: true, markdown: false,
+    trimLines: true, collapseBlankLines: true, markdown: false, emphasis: true,
     keepUrls: true, decodeEntities: true, quotes: false, dashes: false,
     ellipsis: false, englishSpacing: false
   },
   plain: {
     normalizeNfc: true, normalizeNfkc: false, repairMojibake: true,
     normalizeLines: true, normalizeSpaces: true, removeInvisibles: true,
-    trimLines: true, collapseBlankLines: true, markdown: true,
+    trimLines: true, collapseBlankLines: true, markdown: true, emphasis: true,
     keepUrls: true, decodeEntities: true, quotes: true, dashes: true,
     ellipsis: true, englishSpacing: true
   }
@@ -86,6 +86,13 @@ function decodeEntities(text, t) {
     try { return Number.isValid ? (Number.isFinite(number) && number >= 0 && number <= 0x10ffff ? String.fromCodePoint(number) : whole) : whole; } catch { return whole; }
   }, 'entities');
 }
+// Paired asterisks only: the opening one must touch text on its right, the closing one on its left,
+// so math, globs, pointers, and "* " bullets are left alone.
+function asterisks(text, t) {
+  text = t.replace(text, /(?<![\w*\\])\*\*\*(?=[^\s*])([^\n]*?[^\s*\\])\*\*\*(?![\w*])/g, '$1', 'bold-italic markers removed');
+  text = t.replace(text, /(?<![\w*\\])\*\*(?=[^\s*]|\*[^\s*])([^\n]*?[^\s\\])\*\*(?![\w*])/g, '$1', 'bold markers removed');
+  return t.replace(text, /(?<![\w*\\])\*(?=[^\s*])([^*\n]*?[^\s*\\])\*(?![\w*])/g, '$1', 'italic markers removed');
+}
 function markdown(text, options, t, inlines) {
   text = protectInline(text, inlines, t);
   text = t.replace(text, /^(?: {0,3}#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/gm, '$1', 'heading marker removed');
@@ -100,10 +107,11 @@ function markdown(text, options, t, inlines) {
   // Simple pipe tables: remove separator rows, retain readable TSV-like cells.
   text = t.replace(text, /^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/gm, '', 'table separator removed');
   text = t.replace(text, /^[ \t]*\|[ \t]*(.*?)[ \t]*\|[ \t]*$/gm, (_, cells) => cells.split('|').map(x => x.trim()).join(' | '), 'table row normalized');
-  text = t.replace(text, /(?<!\w)(\*\*\*|___)([^\n]+?)\1(?!\w)/g, '$2', 'bold-italic markers removed');
-  text = t.replace(text, /(?<!\w)(\*\*|__)([^\n]+?)\1(?!\w)/g, '$2', 'bold markers removed');
+  text = asterisks(text, t);
+  text = t.replace(text, /(?<!\w)(___)([^\n]+?)\1(?!\w)/g, '$2', 'bold-italic markers removed');
+  text = t.replace(text, /(?<!\w)(__)([^\n]+?)\1(?!\w)/g, '$2', 'bold markers removed');
   text = t.replace(text, /~~([^\n]+?)~~/g, '$1', 'strikethrough markers removed');
-  text = t.replace(text, /(?<!\w)(\*|_)([^\s\n][^\n]*?[^\s\n])\1(?!\w)/g, '$2', 'italic markers removed');
+  text = t.replace(text, /(?<!\w)(_)([^\s\n][^\n]*?[^\s\n])\1(?!\w)/g, '$2', 'italic markers removed');
   return text;
 }
 
@@ -128,6 +136,10 @@ export function cleanText(input, suppliedOptions = PRESETS.safe) {
   if (options.normalizeSpaces) text = t.replace(text, /[\u00A0\u202F\u2000-\u200A\u205F\u3000]/g, ' ', 'spaces');
   const inlines = [];
   if (options.markdown) text = markdown(text, options, t, inlines);
+  else if (options.emphasis) {
+    text = text.replace(/`[^`\n]+`/g, code => `${INLINE_TOKEN}${inlines.push(code) - 1}\uE001`);
+    text = asterisks(text, t);
+  }
   if (options.quotes) text = t.replace(text, /[\u2018\u2019\u201A\u201B]/g, "'", 'quotes');
   if (options.quotes) text = t.replace(text, /[\u201C\u201D\u201E\u201F]/g, '"', 'quotes');
   if (options.dashes) {

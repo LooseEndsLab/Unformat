@@ -18,6 +18,15 @@ test('Markdown presentation cleanup', () => {
   assert.equal(plain(input), 'Important - "Don\'t forget..."\nhello\n- item\n1. stay\nold\n');
 });
 test('Markdown emphasis only removes actual marker pairs', () => assert.equal(plain('**bold** *italics* ***both*** a_b c'), 'bold italics both a_b c'));
+test('Safe Clean removes asterisk emphasis and nothing else from Markdown', () => {
+  assert.equal(safe('## **Title**\n- **Note:** *hello* ***both*** *a*\n* star *item*'), '## Title\n- Note: hello both a\n* star item');
+  assert.equal(safe('**bold with *nested* italic**'), 'bold with nested italic');
+});
+test('asterisks that are not emphasis survive', () => {
+  const input = '2 * 3 * 4, 2**3 and 4**2, *.js and *.ts, int *a, *b; __init__ `**code**` \\*literal\\*\n***';
+  assert.equal(safe(input), input);
+  assert.equal(safe('```\n**x**\n```'), '```\n**x**\n```');
+});
 test('links, images, autolinks, and URLs', () => {
   assert.equal(plain('[OpenAI](https://example.com/a_b?q=x) ![cat](img.png) <https://x.test/a_b>'), 'OpenAI (https://example.com/a_b?q=x) cat https://x.test/a_b');
   assert.equal(cleanText('[OpenAI](https://example.com)', { ...PRESETS.plain, keepUrls: false }).text, 'OpenAI');
